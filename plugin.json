@@ -1,0 +1,19 @@
+{
+  "slug": "StolperRecall",
+  "name": "StolperRecall",
+  "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "brand": "StolperRecall",
+  "author": "Hagstromize",
+  "description": "Recalls Stolperbeats patterns, shuffle and feeling from a single MIDI Program Change",
+  "pluginUrl": "https://github.com/Hagstromize/metamodule-stolper-recall",
+  "sourceUrl": "https://github.com/Hagstromize/metamodule-stolper-recall",
+  "modules": [
+    {
+      "slug": "StolperRecall",
+      "name": "Stolper Recall",
+      "description": "32 preset slots for Stolperbeats, recalled by MIDI Program Change, trigger or button",
+      "tags": ["MIDI", "Utility", "Drum"]
+    }
+  ]
+}

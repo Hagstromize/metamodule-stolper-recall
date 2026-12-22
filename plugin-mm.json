@@ -1,0 +1,10 @@
+{
+  "MetaModuleBrandName": "Stolper Recall",
+  "MetaModuleBrandSlug": "StolperRecall",
+  "MetaModulePluginMaintainer": "Hagstromize",
+  "MetaModulePluginMaintainerUrl": "https://github.com/Hagstromize/metamodule-stolper-recall",
+  "MetaModuleDescription": "Recalls Stolperbeats patterns, shuffle and feeling from a single MIDI Program Change",
+  "MetaModuleIncludedModules": [
+    { "slug": "StolperRecall", "name": "Stolper Recall" }
+  ]
+}

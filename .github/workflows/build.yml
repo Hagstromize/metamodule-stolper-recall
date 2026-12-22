@@ -1,0 +1,36 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      METAMODULE_SDK_DIR: ${{ github.workspace }}/metamodule-plugin-sdk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: carlosperate/arm-none-eabi-gcc-action@v1
+        with:
+          release: 12.3.Rel1
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: |
+          git clone https://github.com/4ms/metamodule-plugin-sdk
+          cd metamodule-plugin-sdk
+          git checkout 71d0140ceeea8f676628dd220ad71561f4a0d3db
+          git submodule update --init --recursive
+      - run: tests/run.sh
+      - run: cmake -B build -G Ninja && cmake --build build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StolperRecall
+          path: metamodule-plugins/*.mmplugin
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: gh release create "$GITHUB_REF_NAME" metamodule-plugins/*.mmplugin --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
