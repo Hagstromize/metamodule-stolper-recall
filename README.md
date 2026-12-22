@@ -1,12 +1,12 @@
 # Stolper Recall
 
-Ein Plugin für das 4ms MetaModule. Es speichert 32 „Presets“ für Stolperbeats und ruft sie per MIDI Program Change ab, zum Beispiel vom Arturia KeyStep Pro.
+Ein kleines Plugin für das 4ms MetaModule. Es wechselt die Bank an Stolperbeats per CV, gesteuert über MIDI Program Change, zum Beispiel vom Arturia KeyStep Pro.
 
-*English: a 4ms MetaModule plugin that turns one MIDI Program Change into the set of notes that selects patterns, shuffle and feeling on a Stolperbeats. Manual in German below.*
+*English: a minimal 4ms MetaModule plugin. 16 slots hold one voltage each (0–5 V). MIDI Program Change n selects slot n, so a sequencer can switch banks on a Stolperbeats through its CV input. Manual in German below.*
 
-<img src="art/preview.png" width="260" alt="Panel von Stolper Recall">
+<img src="art/preview.png" width="130" alt="Panel von Stolper Recall">
 
-> **Status 0.1.0:** Die Logik ist mit automatischen Tests geprüft und das Plugin baut für das MetaModule. Auf echter Hardware ist es noch nicht getestet.
+> **Status 0.2.0:** Die Logik ist mit automatischen Tests geprüft und das Plugin baut für das MetaModule. Recall und CV-Ausgang sind auf echter Hardware noch nicht bestätigt.
 
 Inoffizielles Projekt, nicht verbunden mit Making Sound Machines, 4ms oder Arturia.
 
@@ -14,70 +14,48 @@ Inoffizielles Projekt, nicht verbunden mit Making Sound Machines, 4ms oder Artur
 
 - MetaModule mit Firmware 2.4 oder neuer
 - KeyStep Pro mit Firmware 2.5 oder neuer (sendet Program Changes pro Pattern)
-- Stolperbeats mit `MIDI_ENABLE_INPUT` eingeschaltet (Standard)
 
 ## Installation
 
 1. `StolperRecall.mmplugin` in den Ordner `metamodule-plugins` auf der SD-Karte oder dem USB-Stick kopieren.
 2. Am MetaModule unter **Settings > Plugins** laden.
-3. Das Modul **Stolper Recall** in einen Patch einfügen.
+3. Das Modul **Stolper Recall** in einen Patch einfügen und **BANK CV** mit einem Ausgang des MetaModule verbinden.
+
+Umstieg von 0.1.0: altes Modul aus dem Patch löschen und neu einfügen. Die alten Slots werden nicht übernommen.
 
 ## Verkabelung
 
 ```
-KeyStep Pro  <--- USB --->  MetaModule
-KeyStep Pro MIDI Out 2  --- DIN auf TRS --->  Stolperbeats MIDI In
+KeyStep Pro  --- USB --->  MetaModule  --- Patchkabel --->  Stolperbeats "Shuffle + Bank CV In"
 ```
 
-Einstellungen am KeyStep Pro:
+Ein MIDI-Kabel zu Stolperbeats ist nicht nötig.
 
-- **MIDI Out 2 auf Thru** (Utility > MIDI Settings). So gelangen die Noten vom MetaModule über USB zu Stolperbeats.
-- **MIDI-Eingangskanäle der Spuren abschalten**, sonst spielen die Spuren die Noten selbst.
-- **Program Change** für eine Spur einschalten und je Pattern eine Nummer vergeben.
-- Netzteil anschließen.
+## Bedienung
 
-## Ein Preset anlegen
+1. **SLOT** auf 1 stellen.
+2. **VOLT** drehen, bis an Stolperbeats die gewünschte Bank aktiv ist. Der Wert gehört sofort zum Slot, es gibt keine Speichertaste.
+3. Mit Slot 2 und weiteren wiederholen.
+4. **Den Patch im MetaModule speichern**, sonst sind die Werte nach dem Ausschalten weg.
+5. Am KeyStep Pro für eine Spur Program Change einschalten und je Pattern eine Nummer vergeben.
 
-1. Mit **SLOT** einen Speicherplatz wählen.
-2. Kick, Snare usw. einstellen. Jede Änderung geht sofort an Stolperbeats, du kannst also nach Gehör arbeiten. **Off** sendet nichts und lässt die Spur unverändert.
-3. **STORE** drücken. Ein vorhandenes Preset in diesem Slot wird überschrieben.
-4. **Den Patch im MetaModule speichern.** Die Slots liegen im Patch; ohne Speichern sind sie nach dem Ausschalten weg.
+Der erste Program Change wählt Slot 1, der zweite Slot 2 und so weiter bis 16. Höhere Nummern ändern nichts.
 
-## Abrufen
+Das Display zeigt Slot, Spannung und unter „PC in“ die zuletzt empfangene Nummer, gezählt ab 1. Zählt dein Gerät ab 0, ist die Anzeige um eins höher.
 
-- **Program Change:** Der erste Program Change lädt Slot 1, der zweite Slot 2 und so weiter bis 32. Das Display zeigt unter „PC in“ die zuletzt empfangene Nummer, gezählt ab 1. Zählt dein Gerät ab 0, ist die Anzeige um eins höher.
-- **RECALL:** lädt den gewählten Slot.
-- **TRIG:** wie RECALL, per Trigger. Ist **SLOT CV** gepatcht, wählt 0–10 V dabei den Slot.
+**Tipp:** Such die Spannungen, bei denen die Bank umspringt, und stell VOLT in die Mitte dazwischen. Dann bleibt die Auswahl stabil.
 
-Ein leerer Slot sendet nichts und ändert nichts.
+**Shuffle:** Der Eingang an Stolperbeats steuert Shuffle und Bank gemeinsam. Mit der Spannung kann sich also auch der Shuffle ändern.
 
-## Regler und Buchsen
-
-| Element | Funktion |
-|---|---|
-| KICK bis PERC 2 | Pattern 1–24 der aktiven Bank, Kanal 1–6 |
-| SHUFFLE | 7 Shuffles, Kanal 8 |
-| FEELING | 16 Kombinationen aus Feeling und Timing, Kanal 9 |
-| BANK CV | Spannung 0–5 V, wird im Slot mitgespeichert |
-| Buchse BANK | gibt diese Spannung aus |
-| LED MIDI | leuchtet beim Senden |
-
-**Bank:** Per MIDI lässt sich die Bank nicht wechseln. Dafür die Buchse BANK mit „Shuffle + Bank CV In“ verbinden und BANK CV nach Gehör einstellen. Dieser Eingang steuert auch den Shuffle. Lass SHUFFLE dann am besten auf Off.
-
-## Optionen (Modulmenü)
+## Option (Modulmenü)
 
 - **PC channel:** Kanal, auf den das Modul hört. Standard ist „Any“. Stelle hier den Kanal deiner Program-Change-Spur ein, wenn andere Spuren eigene Program Changes senden.
-- **Ignore repeated PC:** Kommt derselbe Program Change noch einmal, wird nichts gesendet. Standard: an.
-- **Pass MIDI clock:** reicht Clock, Start und Stop weiter. Nur einschalten, wenn der KeyStep Pro auf interner Clock läuft, sonst droht eine Schleife. Standard: aus.
-- **Clear slot:** leert den gewählten Slot.
 
 ## Wenn etwas nicht klappt
 
-- **„PC in“ bleibt auf `--`:** Es kommt kein Program Change an. USB-Verbindung, Program-Change-Einstellung am KeyStep Pro und **PC channel** prüfen.
-- **LED leuchtet, Stolperbeats reagiert nicht:** MIDI Out 2 steht nicht auf Thru, oder `MIDI_ENABLE_INPUT` ist aus.
+- **„PC in“ bleibt auf `--`:** USB-Verbindung, Program-Change-Einstellung am KeyStep Pro und **PC channel** prüfen.
+- **Die Zahl stimmt, die Bank wechselt nicht:** Ist BANK CV im Patch mit dem richtigen Ausgang verbunden? Es lassen sich nur Banken wählen, die an Stolperbeats aktiv sind.
 - **Das MetaModule wechselt den ganzen Patch:** „MIDI PC PATCH LOAD“ unter Settings > Prefs abschalten oder einen anderen Kanal verwenden.
-- **Reglerwert und Pattern-Nummer passen nicht zusammen:** Die Stolperbeats-Anleitung sagt nicht, welche Note welches Pattern wählt. Das Plugin sendet für Wert 1 die Note 0. Stelle nach Gehör ein, gespeichert wird genau das, was du hörst.
-- **Umschaltung kommt erst beim Start:** Der KeyStep Pro ordnet Program Changes Patterns zu, nicht Projekten. Mit RECALL kannst du vorher von Hand laden.
 
 ## Selbst bauen
 

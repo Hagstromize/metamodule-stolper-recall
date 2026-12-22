@@ -3,224 +3,151 @@
 #include "CoreModules/CoreProcessor.hh"
 #include "CoreModules/context_menu.hh"
 #include "midi/midi_in.hh"
-#include "midi/midi_out.hh"
-#include "recall_engine.hh"
 #include "stolper_recall_info.hh"
 #include <algorithm>
-#include <atomic>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <string>
 #include <vector>
 
+// 16 slots, one voltage each. Program Change n selects slot n and outputs its voltage.
+// The Volt knob always edits the selected slot, so there is nothing to store by hand.
 class StolperRecallModule : public CoreProcessor, MetaModule::CoreHelper<StolperRecallInfo> {
 	using enum StolperRecallInfo::Elem;
-	using Engine = StolperRecall::Engine;
 
-	static constexpr int FirstLaneParam = param_idx<KickKnob>;
+	static constexpr unsigned NumSlots = StolperRecallPanel::NumSlots;
+	static constexpr float MaxVolts = StolperRecallPanel::MaxVolts;
+	static constexpr int Steps = 1000; // 5 mV per step
+	static constexpr int AnyChannel = -1;
 
 public:
 	void update() override {
-		if (clear_requested_.exchange(false))
-			engine_.clear();
-
 		MetaModule::MidiMessage msg;
-		while (midi_in_.pop_message(&msg))
-			handle_midi(msg);
-
-		if (++tick_phase_ >= samples_per_tick_) {
-			tick_phase_ = 0;
-			if (startup_ticks_)
-				startup_ticks_--;
-			if (light_ticks_)
-				light_ticks_--;
-			if (!midi_out_.is_queue_full()) {
-				engine_.tick([this](StolperRecall::Event e) {
-					midi_out_.push_message(MetaModule::MidiMessage{e.status, e.data0, e.data1});
-					light_ticks_ = 60;
-				});
-			}
+		while (midi_in_.pop_message(&msg)) {
+			if (!msg.is_command<MetaModule::MidiCommand::ProgramChange>())
+				continue;
+			if (pc_channel_ != AnyChannel && int(msg.status.channel) != pc_channel_)
+				continue;
+			last_pc_ = msg.pcval();
+			if (last_pc_ < int(NumSlots))
+				slot_ = last_pc_;
 		}
+		if (hold_knobs_)
+			hold_knobs_--;
 	}
 
 	void set_samplerate(float sr) override {
-		samples_per_tick_ = std::max(1u, unsigned(sr / 1000.f));
+		hold_time_ = unsigned(sr * 0.3f);
 	}
 
 	void set_param(int id, float val) override {
-		// While a patch loads, the host restores all knobs: accept them silently
-		const bool send = startup_ticks_ == 0;
-
-		if (id == param_idx<SlotKnob>) {
-			engine_.select_slot(to_step(val, StolperRecall::NumSlots - 1));
-
-		} else if (id >= FirstLaneParam && id < FirstLaneParam + int(StolperRecall::NumLanes)) {
-			const unsigned lane = id - FirstLaneParam;
-			engine_.set_value(lane, to_step(val, StolperRecall::Lanes[lane].num_values), send);
-
-		} else if (id == param_idx<BankKnob>) {
-			engine_.set_bank(to_step(val, StolperRecall::BankSteps));
-
-		} else if (id == param_idx<RecallButton>) {
-			if (rising(val > 0.5f, recall_button_))
-				engine_.recall();
-
-		} else if (id == param_idx<StoreButton>) {
-			if (rising(val > 0.5f, store_button_))
-				engine_.store();
-		}
+		// After load_state() the host also restores the knobs, in any order.
+		// The state already holds everything, so those must not touch the slots.
+		if (hold_knobs_)
+			return;
+		if (id == param_idx<SlotKnob>)
+			slot_ = to_step(val, NumSlots - 1);
+		else if (id == param_idx<VoltKnob>)
+			volts_[slot_] = to_step(val, Steps);
 	}
 
 	float get_param(int id) const override {
 		if (id == param_idx<SlotKnob>)
-			return float(engine_.slot) / float(StolperRecall::NumSlots - 1);
-		if (id >= FirstLaneParam && id < FirstLaneParam + int(StolperRecall::NumLanes)) {
-			const unsigned lane = id - FirstLaneParam;
-			return float(engine_.live.values[lane]) / float(StolperRecall::Lanes[lane].num_values);
-		}
-		if (id == param_idx<BankKnob>)
-			return float(engine_.live.bank) / float(StolperRecall::BankSteps);
-		if (id == param_idx<RecallButton>)
-			return recall_button_ ? 1.f : 0.f;
-		if (id == param_idx<StoreButton>)
-			return store_button_ ? 1.f : 0.f;
+			return float(slot_) / float(NumSlots - 1);
+		if (id == param_idx<VoltKnob>)
+			return float(volts_[slot_]) / float(Steps);
 		return 0.f;
 	}
 
-	void set_input(int id, float val) override {
-		if (id == input_idx<SlotCvIn>) {
-			slot_cv_ = val;
-		} else if (id == input_idx<RecallTrigIn>) {
-			// Schmitt trigger: on above 2 V, off below 0.5 V
-			const bool high = trig_high_ ? val > 0.5f : val > 2.f;
-			if (rising(high, trig_high_)) {
-				if (slot_cv_patched_)
-					engine_.select_slot(to_step(slot_cv_ / 10.f, StolperRecall::NumSlots - 1));
-				engine_.recall();
-			}
-		}
-	}
-
-	void mark_all_inputs_unpatched() override {
-		slot_cv_patched_ = false;
-	}
-	void mark_input_unpatched(int id) override {
-		if (id == input_idx<SlotCvIn>)
-			slot_cv_patched_ = false;
-		if (id == input_idx<RecallTrigIn>)
-			trig_high_ = false;
-	}
-	void mark_input_patched(int id) override {
-		if (id == input_idx<SlotCvIn>)
-			slot_cv_patched_ = true;
+	void set_input(int, float) override {
 	}
 
 	float get_output(int id) const override {
-		if (id == output_idx<BankCvOut>)
-			return 5.f * float(engine_.live.bank) / float(StolperRecall::BankSteps);
-		return 0.f;
-	}
-
-	float get_led_brightness(int id) const override {
-		return (id == light_idx<MidiLight> && light_ticks_) ? 1.f : 0.f;
+		return id == output_idx<BankCvOut> ? MaxVolts * float(volts_[slot_]) / float(Steps) : 0.f;
 	}
 
 	size_t get_display_text(int id, std::span<char> text) override {
 		if (id != display_idx<Screen> || text.empty())
 			return 0;
 		char pc[12] = "--";
-		if (engine_.last_pc() >= 0)
-			std::snprintf(pc, sizeof pc, "%d", engine_.last_pc() + 1);
+		if (last_pc_ >= 0)
+			std::snprintf(pc, sizeof pc, "%d", last_pc_ + 1);
+		const int mv = volts_[slot_] * int(MaxVolts * 1000) / Steps;
 		char buf[64];
-		const int n =
-			std::snprintf(buf, sizeof buf, "Slot %u  %s\nPC in: %s", engine_.slot + 1, status_text(engine_.status()), pc);
+		const int n = std::snprintf(
+			buf, sizeof buf, "Slot %u\n%d.%02d V\nPC in: %s", slot_ + 1, mv / 1000, mv % 1000 / 10, pc);
 		return n > 0 ? MetaModule::copy_text({buf, std::min(size_t(n), sizeof buf - 1)}, text) : 0;
 	}
 
-	void load_state(std::string_view state) override {
-		bool thru = false;
-		engine_.load(state, thru);
-		clock_thru_ = thru;
-		startup_ticks_ = StartupTicks;
+	// State: "SR2 <pc channel> <slot> <16 values>"
+	std::string save_state() override {
+		std::string s = "SR2 " + std::to_string(pc_channel_) + " " + std::to_string(slot_);
+		for (int v : volts_)
+			s += " " + std::to_string(v);
+		return s;
 	}
 
-	std::string save_state() override {
-		return engine_.save(clock_thru_);
+	void load_state(std::string_view text) override {
+		pc_channel_ = AnyChannel;
+		slot_ = 0;
+		last_pc_ = -1;
+		volts_ = {};
+		hold_knobs_ = 0;
+
+		std::array<int, NumSlots + 2> f{};
+		if (!parse(text, f))
+			return;
+		pc_channel_ = f[0] >= 0 && f[0] < 16 ? f[0] : AnyChannel;
+		slot_ = unsigned(std::clamp(f[1], 0, int(NumSlots) - 1));
+		for (unsigned i = 0; i < NumSlots; i++)
+			volts_[i] = std::clamp(f[i + 2], 0, Steps);
+		hold_knobs_ = hold_time_;
 	}
 
 	std::vector<MetaModule::ContextMenuItem> menu_items() {
-		using Type = MetaModule::ContextMenuItem::Type;
-		const auto ch = engine_.pc_channel;
-		return {
-			{.type = Type::Action, .name = "PC channel", .value_text = ch < 0 ? "Any" : std::to_string(ch + 1)},
-			{.type = Type::Checkbox, .name = "Ignore repeated PC", .checked = engine_.ignore_repeats},
-			{.type = Type::Checkbox, .name = "Pass MIDI clock", .checked = clock_thru_},
-			{.type = Type::Divider},
-			{.type = Type::Action, .name = "Clear slot " + std::to_string(engine_.slot + 1)},
-		};
+		return {{.type = MetaModule::ContextMenuItem::Type::Action,
+				 .name = "PC channel",
+				 .value_text = pc_channel_ < 0 ? "Any" : std::to_string(pc_channel_ + 1)}};
 	}
 
-	void menu_changed(unsigned index, float value) {
+	void menu_changed(unsigned index, float) {
 		if (index == 0)
-			engine_.pc_channel = engine_.pc_channel >= 15 ? Engine::AnyChannel : engine_.pc_channel + 1;
-		else if (index == 1)
-			engine_.ignore_repeats = value > 0.5f;
-		else if (index == 2)
-			clock_thru_ = value > 0.5f;
-		else if (index == 4)
-			clear_requested_ = true; // done in update(), on the audio thread
+			pc_channel_ = pc_channel_ >= 15 ? AnyChannel : pc_channel_ + 1;
 	}
 
 private:
-	void handle_midi(MetaModule::MidiMessage const &msg) {
-		if (msg.is_command<MetaModule::MidiCommand::ProgramChange>()) {
-			engine_.program_change(msg.status.channel, msg.pcval());
-			return;
-		}
-		const uint8_t status = msg.status;
-		const bool transport = status == 0xF8 || status == 0xFA || status == 0xFB || status == 0xFC;
-		if (transport && clock_thru_ && !midi_out_.is_queue_full())
-			midi_out_.push_message(MetaModule::MidiMessage{status});
-	}
-
 	static unsigned to_step(float val, unsigned max) {
 		return unsigned(std::lround(std::clamp(val, 0.f, 1.f) * float(max)));
 	}
 
-	static bool rising(bool now, bool &state) {
-		const bool rose = now && !state;
-		state = now;
-		return rose;
-	}
-
-	static const char *status_text(Engine::Status s) {
-		switch (s) {
-			case Engine::Status::Ready: return "ready";
-			case Engine::Status::Edited: return "edited";
-			case Engine::Status::Loaded: return "LOADED";
-			case Engine::Status::Stored: return "STORED";
-			case Engine::Status::Empty: return "empty";
-			case Engine::Status::Cleared: return "cleared";
+	// True only if the text is complete and holds exactly the expected numbers
+	template<size_t N>
+	static bool parse(std::string_view t, std::array<int, N> &out) {
+		if (t.substr(0, 3) != "SR2")
+			return false;
+		size_t i = 3;
+		for (auto &v : out) {
+			if (i >= t.size() || t[i++] != ' ')
+				return false;
+			const bool neg = i < t.size() && t[i] == '-';
+			i += neg;
+			int digits = 0;
+			for (v = 0; i < t.size() && t[i] >= '0' && t[i] <= '9' && digits < 6; digits++)
+				v = v * 10 + (t[i++] - '0');
+			if (!digits)
+				return false;
+			if (neg)
+				v = -v;
 		}
-		return "";
+		return i == t.size();
 	}
 
-	static constexpr unsigned StartupTicks = 300; // ms
-
-	Engine engine_;
 	MetaModule::MidiInput midi_in_;
-	MetaModule::MidiOutput midi_out_;
-
-	unsigned samples_per_tick_ = 48;
-	unsigned tick_phase_ = 0;
-	unsigned startup_ticks_ = StartupTicks;
-	unsigned light_ticks_ = 0;
-
-	float slot_cv_ = 0.f;
-	bool slot_cv_patched_ = false;
-	bool trig_high_ = false;
-	bool recall_button_ = false;
-	bool store_button_ = false;
-	bool clock_thru_ = false;
-	std::atomic<bool> clear_requested_{false};
+	std::array<int, NumSlots> volts_{}; // 0..Steps
+	unsigned slot_ = 0;
+	int pc_channel_ = AnyChannel;
+	int last_pc_ = -1;
+	unsigned hold_time_ = 14400;
+	unsigned hold_knobs_ = 0;
 };
