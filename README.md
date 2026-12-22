@@ -19,7 +19,8 @@ Inoffizielles Projekt, nicht verbunden mit Making Sound Machines, 4ms oder Artur
 
 1. `StolperRecall.mmplugin` in den Ordner `metamodule-plugins` auf der SD-Karte oder dem USB-Stick kopieren.
 2. Am MetaModule unter **Settings > Plugins** laden.
-3. Das Modul **Stolper Recall** in einen Patch einfügen und die Buchsen **BANK** und **SHUFFLE** mit zwei Ausgängen des MetaModule verbinden.
+3. Das Plugin auf **Preload** stellen: unter **Settings > Plugins** das geladene **StolperRecall** anklicken und Preload einschalten. Sonst fehlt es nach jedem Neustart.
+4. Das Modul **Stolper Recall** in einen Patch einfügen und die Buchsen **BANK** und **SHUFFLE** mit zwei Ausgängen des MetaModule verbinden.
 
 Umstieg von 0.2.0: Die Bank-Werte bleiben erhalten, Shuffle startet bei 0 V. Umstieg von 0.1.0: altes Modul aus dem Patch löschen und neu einfügen.
 
@@ -54,6 +55,7 @@ Das Display zeigt Slot, beide Spannungen und unter „PC“ die zuletzt empfange
 
 - **„PC“ bleibt auf `--`:** USB-Verbindung, Program-Change-Einstellung am KeyStep Pro und **PC channel** prüfen.
 - **Die Zahl stimmt, die Bank wechselt nicht:** Ist die Buchse BANK im Patch mit dem richtigen Ausgang verbunden? Es lassen sich nur Banken wählen, die an Stolperbeats aktiv sind.
+- **Das Modul ist nach einem Neustart schwarz:** Das MetaModule lädt beim Start den letzten Patch, holt fehlende Plugins dabei aber nicht nach. Preload einschalten (siehe Installation, Schritt 3) und die Datei auf der Karte nicht umbenennen.
 - **Das MetaModule wechselt den ganzen Patch:** „MIDI PC PATCH LOAD“ unter Settings > Prefs abschalten oder einen anderen Kanal verwenden.
 
 ## Selbst bauen
