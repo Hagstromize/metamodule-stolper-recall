@@ -6,7 +6,7 @@ Ein kleines Plugin für das 4ms MetaModule. Es wechselt Bank und Shuffle an Stol
 
 <img src="art/preview.png" width="240" alt="Panel von Stolper Recall">
 
-> **Status 0.3.1:** Die Logik ist mit automatischen Tests geprüft und das Plugin baut für das MetaModule. Recall und CV-Ausgänge sind auf echter Hardware noch nicht bestätigt.
+> **Status 0.3.1:** Läuft auf echter Hardware (MetaModule mit MetaAIO-Expander, KeyStep Pro, Stolperbeats).
 
 Inoffizielles Projekt, nicht verbunden mit Making Sound Machines, 4ms oder Arturia.
 
@@ -17,7 +17,7 @@ Inoffizielles Projekt, nicht verbunden mit Making Sound Machines, 4ms oder Artur
 
 ## Installation
 
-1. `StolperRecall.mmplugin` in den Ordner `metamodule-plugins` auf der SD-Karte oder dem USB-Stick kopieren.
+1. `StolperRecall.mmplugin` aus dem [neuesten Release](https://github.com/Hagstromize/metamodule-stolper-recall/releases/latest) laden und in den Ordner `metamodule-plugins` auf der SD-Karte oder dem USB-Stick kopieren.
 2. Am MetaModule unter **Settings > Plugins** laden.
 3. Das Plugin auf **Preload** stellen: unter **Settings > Plugins** das geladene **StolperRecall** anklicken und Preload einschalten. Sonst fehlt es nach jedem Neustart.
 4. Das Modul **Stolper Recall** in einen Patch einfügen und die Buchsen **BANK** und **SHUFFLE** mit zwei Ausgängen des MetaModule verbinden.
@@ -55,7 +55,8 @@ Das Display zeigt Slot, beide Spannungen und unter „PC“ die zuletzt empfange
 
 - **„PC“ bleibt auf `--`:** USB-Verbindung, Program-Change-Einstellung am KeyStep Pro und **PC channel** prüfen.
 - **Die Zahl stimmt, die Bank wechselt nicht:** Ist die Buchse BANK im Patch mit dem richtigen Ausgang verbunden? Es lassen sich nur Banken wählen, die an Stolperbeats aktiv sind.
-- **Das Modul ist nach einem Neustart schwarz:** Das MetaModule lädt beim Start den letzten Patch, holt fehlende Plugins dabei aber nicht nach. Preload einschalten (siehe Installation, Schritt 3) und die Datei auf der Karte nicht umbenennen.
+- **Das Modul ist nach einem Neustart schwarz:** Das Plugin wurde beim Start nicht geladen. Preload einschalten (siehe Installation, Schritt 3) und die Datei auf der Karte nicht umbenennen. Steht es schon auf der Liste, hilft die Reihenfolge: Bricht ein Plugin mit einem Ladefehler ab oder ist der Speicher voll, überspringt das MetaModule alle folgenden. Also **Pre-load None**, neu starten, StolperRecall zuerst laden, dann die anderen, danach **Pre-load Current**.
+- **Am MetaAIO-Expander kommt nichts an, an den normalen Ausgängen schon:** Unter Settings > Info muss „MetaAIO connected“ stehen. Dann alle Kabel aus den Expander-Ausgängen ziehen, unter Settings > System den Hardware-Test starten und den Patch neu laden.
 - **Das MetaModule wechselt den ganzen Patch:** „MIDI PC PATCH LOAD“ unter Settings > Prefs abschalten oder einen anderen Kanal verwenden.
 
 ## Selbst bauen
