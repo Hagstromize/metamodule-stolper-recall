@@ -3,7 +3,7 @@
   "MetaModuleBrandSlug": "StolperRecall",
   "MetaModulePluginMaintainer": "Hagstromize",
   "MetaModulePluginMaintainerUrl": "https://github.com/Hagstromize/metamodule-stolper-recall",
-  "MetaModuleDescription": "Bank CV for Stolperbeats: 16 stored voltages, recalled by MIDI Program Change",
+  "MetaModuleDescription": "Bank and shuffle CV for Stolperbeats: 16 slots, recalled by MIDI Program Change",
   "MetaModuleIncludedModules": [
     {
       "slug": "StolperRecall",

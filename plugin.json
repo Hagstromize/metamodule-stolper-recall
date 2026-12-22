@@ -1,18 +1,18 @@
 {
   "slug": "StolperRecall",
   "name": "StolperRecall",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "GPL-3.0-or-later",
   "brand": "StolperRecall",
   "author": "Hagstromize",
-  "description": "Bank CV for Stolperbeats: 16 stored voltages, recalled by MIDI Program Change",
+  "description": "Bank and shuffle CV for Stolperbeats: 16 slots, recalled by MIDI Program Change",
   "pluginUrl": "https://github.com/Hagstromize/metamodule-stolper-recall",
   "sourceUrl": "https://github.com/Hagstromize/metamodule-stolper-recall",
   "modules": [
     {
       "slug": "StolperRecall",
       "name": "Stolper Recall",
-      "description": "Bank CV for Stolperbeats: 16 stored voltages, recalled by MIDI Program Change",
+      "description": "Bank and shuffle CV for Stolperbeats: 16 slots, recalled by MIDI Program Change",
       "tags": [
         "MIDI",
         "Utility"
