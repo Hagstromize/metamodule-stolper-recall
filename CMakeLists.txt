@@ -9,7 +9,7 @@ if(NOT DEFINED METAMODULE_SDK_DIR)
 endif()
 include(${METAMODULE_SDK_DIR}/plugin.cmake)
 
-project(StolperRecall VERSION 0.3.0 LANGUAGES C CXX ASM)
+project(StolperRecall VERSION 0.3.1 LANGUAGES C CXX ASM)
 
 add_library(StolperRecall STATIC src/plugin.cc)
 target_include_directories(StolperRecall PRIVATE src)

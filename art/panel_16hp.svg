@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="152" height="240" font-family="DejaVu Sans" font-weight="bold" text-anchor="middle" fill="#f3e9d8">
+<rect width="152" height="240" fill="#1d2a33"/>
+<text x="76" y="14" font-size="12" fill="#f08a3c">STOLPER RECALL</text>
+<rect x="6" y="19" width="140" height="52" rx="3" fill="#0a0d0f" stroke="#33454f"/>
+<text x="76" y="123" font-size="10">SLOT</text>
+<text x="38" y="178" font-size="10">BANK</text>
+<rect x="6" y="184" width="64" height="52" rx="4" fill="#f08a3c"/>
+<text x="38" y="232" font-size="10" fill="#1d2a33">BANK</text>
+<text x="114" y="178" font-size="10">SHUFFLE</text>
+<rect x="82" y="184" width="64" height="52" rx="4" fill="#f08a3c"/>
+<text x="114" y="232" font-size="10" fill="#1d2a33">SHUFFLE</text>
+</svg>

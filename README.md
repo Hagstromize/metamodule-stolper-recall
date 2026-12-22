@@ -4,9 +4,9 @@ Ein kleines Plugin für das 4ms MetaModule. Es wechselt Bank und Shuffle an Stol
 
 *English: a minimal 4ms MetaModule plugin. 16 slots hold two voltages each (0–5 V). MIDI Program Change n selects slot n, so a sequencer can switch bank and shuffle on a Stolperbeats through its CV inputs. Manual in German below.*
 
-<img src="art/preview.png" width="190" alt="Panel von Stolper Recall">
+<img src="art/preview.png" width="240" alt="Panel von Stolper Recall">
 
-> **Status 0.3.0:** Die Logik ist mit automatischen Tests geprüft und das Plugin baut für das MetaModule. Recall und CV-Ausgänge sind auf echter Hardware noch nicht bestätigt.
+> **Status 0.3.1:** Die Logik ist mit automatischen Tests geprüft und das Plugin baut für das MetaModule. Recall und CV-Ausgänge sind auf echter Hardware noch nicht bestätigt.
 
 Inoffizielles Projekt, nicht verbunden mit Making Sound Machines, 4ms oder Arturia.
 
